@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="upload-container">
+    <h2>Upload a New Post</h2>
+    <form method="POST" enctype="multipart/form-data" class="upload-form">
+        <div class="form-group">
+            <label for="image">Choose Image:</label>
+            <input type="file" id="image" name="image" accept="image/*" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="caption">Caption:</label>
+            <textarea id="caption" name="caption" rows="4" placeholder="Write a caption..."></textarea>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Upload Post</button>
+    </form>
+</div>
+{% endblock %}

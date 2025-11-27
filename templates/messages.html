@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="messages-container">
+    <div class="messages-header">
+        <h2>Messages</h2>
+        <div class="search-users">
+            <input type="text" id="user-search" placeholder="Search users..." class="search-input">
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+    
+    <div class="conversations-list">
+        {% for conversation in conversations %}
+        <a href="{{ url_for('chat', user_id=conversation.user.id) }}" class="conversation-item">
+            <img src="{{ url_for('static', filename='uploads/' + conversation.user.profile_pic) }}" 
+                 alt="{{ conversation.user.username }}" class="conversation-avatar">
+            <div class="conversation-info">
+                <div class="conversation-header">
+                    <strong>{{ conversation.user.username }}</strong>
+                    <span class="message-time">{{ conversation.last_message.created_at.strftime('%H:%M') }}</span>
+                </div>
+                <p class="last-message">{{ conversation.last_message.content[:50] }}{% if conversation.last_message.content|length > 50 %}...{% endif %}</p>
+            </div>
+            {% if conversation.unread_count > 0 %}
+            <span class="unread-badge">{{ conversation.unread_count }}</span>
+            {% endif %}
+        </a>
+        {% endfor %}
+        
+        {% if not conversations %}
+        <div class="no-conversations">
+            <p>No messages yet. Start a conversation!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.getElementById('user-search').addEventListener('input', function(e) {
+    const searchTerm = e.target.value;
+    const resultsContainer = document.getElementById('search-results');
+    
+    if (searchTerm.length < 2) {
+        resultsContainer.innerHTML = '';
+        resultsContainer.style.display = 'none';
+        return;
+    }
+    
+    fetch(`/users?search=${encodeURIComponent(searchTerm)}`)
+        .then(response => response.json())
+        .then(users => {
+            resultsContainer.innerHTML = '';
+            users.forEach(user => {
+                const userElement = document.createElement('div');
+                userElement.className = 'search-result-item';
+                userElement.innerHTML = `
+                    <img src="{{ url_for('static', filename='uploads/') }}${user.profile_pic}" alt="${user.username}">
+                    <span>${user.username}</span>
+                `;
+                userElement.addEventListener('click', function() {
+                    window.location.href = `/messages/${user.id}`;
+                });
+                resultsContainer.appendChild(userElement);
+            });
+            resultsContainer.style.display = users.length ? 'block' : 'none';
+        });
+});
+</script>
+{% endblock %}

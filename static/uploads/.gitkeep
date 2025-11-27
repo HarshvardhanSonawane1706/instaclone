@@ -1,0 +1,2 @@
+# Create the file (it will be empty)
+touch static/uploads/.gitkeep

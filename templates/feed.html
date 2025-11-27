@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="feed">
+    {% for post in posts %}
+    <div class="post-card">
+        <div class="post-header">
+            <img src="{{ url_for('static', filename='uploads/' + post.author.profile_pic) }}" 
+                 alt="{{ post.author.username }}" class="post-avatar">
+            <div class="post-user-info">
+                <strong>{{ post.author.username }}</strong>
+                <span class="post-date">{{ post.created_at.strftime('%b %d, %Y') }}</span>
+            </div>
+            <button class="post-more">⋯</button>
+        </div>
+        
+        <img src="{{ url_for('static', filename='uploads/' + post.image_url) }}" 
+             alt="Post image" class="post-image">
+        
+        <div class="post-actions">
+            <button class="like-btn {% if current_user.id in post.likes|map(attribute='user_id')|list %}liked{% endif %}" 
+                    data-post-id="{{ post.id }}"></button>
+            <button class="comment-btn" onclick="toggleComment({{ post.id }})"></button>
+            <button class="share-btn"></button>
+        </div>
+        
+        <div class="post-stats">
+            <span class="like-count">{{ post.likes|length }}</span> likes
+        </div>
+        
+        <div class="post-caption">
+            <strong>{{ post.author.username }}</strong> {{ post.caption }}
+        </div>
+        
+        <div class="post-comments" id="comments-{{ post.id }}">
+            {% for comment in post.comments[-2:] %}
+            <div class="comment">
+                <div class="comment-content">
+                    <strong>{{ comment.user.username }}</strong> {{ comment.content }}
+                </div>
+                <span class="comment-time">{{ comment.created_at.strftime('%H:%M') }}</span>
+            </div>
+            {% endfor %}
+            
+            {% if post.comments|length > 2 %}
+            <div class="view-comments" onclick="toggleComment({{ post.id }})" style="color: #8e8e8e; font-size: 14px; cursor: pointer;">
+                View all {{ post.comments|length }} comments
+            </div>
+            {% endif %}
+            
+            <div class="add-comment">
+                <input type="text" id="comment-input-{{ post.id }}" 
+                       placeholder="Add a comment..." class="comment-input">
+                <button onclick="addComment({{ post.id }})" class="comment-submit" disabled>Post</button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+// Like functionality
+document.addEventListener('DOMContentLoaded', function() {
+    var likeButtons = document.querySelectorAll('.like-btn');
+    
+    likeButtons.forEach(function(button) {
+        button.addEventListener('click', function() {
+            var postId = this.getAttribute('data-post-id');
+            likePost(postId, this);
+        });
+    });
+
+    // Enable/disable comment buttons based on input
+    var commentInputs = document.querySelectorAll('.comment-input');
+    commentInputs.forEach(function(input) {
+        input.addEventListener('input', function() {
+            var postId = this.id.split('-')[2];
+            var submitBtn = this.nextElementSibling;
+            submitBtn.disabled = this.value.trim() === '';
+        });
+    });
+});
+
+function likePost(postId, button) {
+    fetch('/like/' + postId, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(function(response) {
+        return response.json();
+    })
+    .then(function(data) {
+        var likeCount = document.querySelector('.post-card[data-post-id="' + postId + '"] .like-count');
+        if (likeCount) {
+            likeCount.textContent = data.likes_count;
+        }
+        
+        if (data.liked) {
+            button.classList.add('liked');
+        } else {
+            button.classList.remove('liked');
+        }
+    })
+    .catch(function(error) {
+        console.error('Error liking post:', error);
+    });
+}
+
+function addComment(postId) {
+    var input = document.getElementById('comment-input-' + postId);
+    var content = input.value.trim();
+    
+    if (!content) return;
+    
+    fetch('/comment/' + postId, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: content })
+    })
+    .then(function(response) {
+        return response.json();
+    })
+    .then(function(data) {
+        if (data.success) {
+            input.value = '';
+            input.dispatchEvent(new Event('input')); // Disable submit button
+            
+            var commentsContainer = document.getElementById('comments-' + postId);
+            var newComment = document.createElement('div');
+            newComment.className = 'comment';
+            newComment.innerHTML = '<div class="comment-content"><strong>' + data.comment.username + '</strong> ' + data.comment.content + '</div><span class="comment-time">' + data.comment.created_at + '</span>';
+            
+            var viewComments = commentsContainer.querySelector('.view-comments');
+            if (viewComments) {
+                commentsContainer.insertBefore(newComment, viewComments);
+            } else {
+                var addCommentDiv = commentsContainer.querySelector('.add-comment');
+                commentsContainer.insertBefore(newComment, addCommentDiv);
+            }
+        }
+    })
+    .catch(function(error) {
+        console.error('Error adding comment:', error);
+    });
+}
+
+function toggleComment(postId) {
+    var commentsContainer = document.getElementById('comments-' + postId);
+    var viewComments = commentsContainer.querySelector('.view-comments');
+    
+    if (viewComments && viewComments.textContent.includes('View all')) {
+        // Load all comments
+        viewComments.textContent = 'Show less comments';
+        // Here you would typically fetch all comments from the server
+    } else if (viewComments) {
+        // Show only last 2 comments
+        viewComments.textContent = 'View all comments';
+        // Here you would typically hide extra comments
+    }
+}
+
+// Enter key to submit comment
+document.addEventListener('DOMContentLoaded', function() {
+    var commentInputs = document.querySelectorAll('.comment-input');
+    
+    commentInputs.forEach(function(input) {
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                var inputId = this.id;
+                var postId = inputId.split('-')[2];
+                addComment(postId);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

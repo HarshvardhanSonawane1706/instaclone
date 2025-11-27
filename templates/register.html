@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h2>InstaClone</h2>
+        <p class="auth-subtitle">Sign up to see photos and videos from your friends.</p>
+        
+        {% if error %}
+        <div class="alert alert-error">
+            {{ error }}
+        </div>
+        {% endif %}
+        
+        <form method="POST" class="auth-form">
+            <div class="form-group">
+                <input type="text" name="username" placeholder="Username" required 
+                       value="{{ request.form.username if request.form }}">
+            </div>
+            
+            <div class="form-group">
+                <input type="email" name="email" placeholder="Email" required
+                       value="{{ request.form.email if request.form }}">
+            </div>
+            
+            <div class="form-group">
+                <input type="password" name="password" placeholder="Password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block">Sign Up</button>
+        </form>
+        
+        <div class="auth-separator">
+            <span>OR</span>
+        </div>
+        
+        <div class="auth-footer">
+            <p>By signing up, you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+        </div>
+    </div>
+    
+    <div class="auth-switch">
+        <p>Have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+    </div>
+</div>
+{% endblock %}

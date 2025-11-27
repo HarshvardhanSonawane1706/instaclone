@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-header">
+        <div class="profile-avatar-container">
+            <img src="{{ url_for('static', filename='uploads/' + user.profile_pic) }}" 
+                 alt="{{ user.username }}" class="profile-avatar">
+            {% if user.id == current_user.id %}
+            <div class="profile-avatar-edit" onclick="openEditModal()">✎</div>
+            {% endif %}
+        </div>
+        
+        <div class="profile-info">
+            <div class="profile-top-row">
+                <h1 class="profile-username">{{ user.username }}</h1>
+                <div class="profile-actions">
+                    {% if user.id == current_user.id %}
+                    <button class="profile-edit-btn" onclick="openEditModal()">Edit Profile</button>
+                    <button class="profile-settings-btn">⚙️</button>
+                    {% else %}
+                    <button class="follow-btn">Follow</button>
+                    <button class="message-btn">Message</button>
+                    <button class="profile-settings-btn">⋯</button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="profile-stats">
+                <div class="profile-stat">
+                    <span class="profile-stat-count">{{ posts|length }}</span>
+                    <span class="profile-stat-label">posts</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="profile-stat-count">{{ user.followers|default(156) }}</span>
+                    <span class="profile-stat-label">followers</span>
+                </div>
+                <div class="profile-stat">
+                    <span class="profile-stat-count">{{ user.following|default(189) }}</span>
+                    <span class="profile-stat-label">following</span>
+                </div>
+            </div>
+            
+            <div class="profile-bio">
+                <div class="profile-name">{{ user.full_name|default(user.username) }}</div>
+                <div class="profile-bio-text">{{ user.bio or "Welcome to my Instagram profile! 📸" }}</div>
+                {% if user.website %}
+                <a href="{{ user.website }}" class="profile-website" target="_blank">{{ user.website }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="profile-tabs">
+        <button class="profile-tab active">
+            <span class="profile-tab-icon">📷</span>
+            <span>Posts</span>
+        </button>
+        <button class="profile-tab">
+            <span class="profile-tab-icon">🎥</span>
+            <span>Reels</span>
+        </button>
+        <button class="profile-tab">
+            <span class="profile-tab-icon">📺</span>
+            <span>Videos</span>
+        </button>
+        <button class="profile-tab">
+            <span class="profile-tab-icon">🏷️</span>
+            <span>Tagged</span>
+        </button>
+    </div>
+    
+    <div class="profile-posts">
+        {% if posts %}
+        <div class="posts-grid">
+            {% for post in posts %}
+            <div class="post-thumbnail" onclick="viewPost({ post,id })">
+                <img src="{{ url_for('static', filename='uploads/' + post.image_url) }}" 
+                     alt="Post image">
+                <div class="post-overlay">
+                    <span>❤️ {{ post.likes|length }}</span>
+                    <span>💬 {{ post.comments|length }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="profile-empty">
+            <div class="profile-empty-icon">📷</div>
+            <h3>Share Photos</h3>
+            <p>When you share photos, they will appear on your profile.</p>
+            {% if user.id == current_user.id %}
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">Share your first photo</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-title">Edit Profile</div>
+            <button class="modal-close" onclick="closeEditModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <form class="modal-form" id="editProfileForm">
+                <div class="modal-form-group">
+                    <label for="profile-pic">Profile Picture</label>
+                    <input type="file" id="profile-pic" accept="image/*">
+                </div>
+                <div class="modal-form-group">
+                    <label for="full-name">Full Name</label>
+                    <input type="text" id="full-name" value="{{ user.full_name|default(user.username) }}">
+                </div>
+                <div class="modal-form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" value="{{ user.username }}">
+                </div>
+                <div class="modal-form-group">
+                    <label for="website">Website</label>
+                    <input type="url" id="website" value="{{ user.website|default('') }}" placeholder="https://example.com">
+                </div>
+                <div class="modal-form-group">
+                    <label for="bio">Bio</label>
+                    <textarea id="bio" rows="3" placeholder="Write something about yourself...">{{ user.bio or '' }}</textarea>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="modal-btn modal-btn-secondary" onclick="closeEditModal()">Cancel</button>
+            <button class="modal-btn modal-btn-primary" onclick="saveProfile()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function openEditModal() {
+    document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+function saveProfile() {
+    // Get form data
+    const formData = new FormData();
+    const profilePic = document.getElementById('profile-pic').files[0];
+    const fullName = document.getElementById('full-name').value;
+    const username = document.getElementById('username').value;
+    const website = document.getElementById('website').value;
+    const bio = document.getElementById('bio').value;
+    
+    if (profilePic) {
+        formData.append('profile_pic', profilePic);
+    }
+    formData.append('full_name', fullName);
+    formData.append('username', username);
+    formData.append('website', website);
+    formData.append('bio', bio);
+    
+    // Here you would typically send this to your backend
+    fetch('/profile/update', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeEditModal();
+            location.reload(); // Refresh to show changes
+        } else {
+            alert('Error updating profile: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating profile');
+    });
+}
+
+function viewPost(postId) {
+    // Here you would typically show the post in a modal or navigate to post detail
+    console.log('View post:', postId);
+}
+
+// Close modal when clicking outside
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeEditModal();
+    }
+});
+
+// Tab functionality
+document.querySelectorAll('.profile-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+        document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+</script>
+{% endblock %}

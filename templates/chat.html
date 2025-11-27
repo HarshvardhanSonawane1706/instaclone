@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="chat-container">
+    <div class="chat-header">
+        <a href="{{ url_for('messages') }}" class="back-button">←</a>
+        <img src="{{ url_for('static', filename='uploads/' + other_user.profile_pic) }}" 
+             alt="{{ other_user.username }}" class="chat-avatar">
+        <div class="chat-user-info">
+            <strong>{{ other_user.username }}</strong>
+            <span class="online-status">Active now</span>
+        </div>
+    </div>
+    
+    <div class="chat-messages" id="chat-messages">
+        {% for message in messages %}
+        <div class="message {% if message.sender_id == current_user.id %}message-sent{% else %}message-received{% endif %}">
+            <div class="message-content">
+                {{ message.content }}
+            </div>
+            <span class="message-time">{{ message.created_at.strftime('%H:%M') }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="chat-input-container">
+        <input type="text" id="message-input" placeholder="Type a message..." class="chat-input">
+        <button onclick="sendMessage({{ other_user.id }})" class="send-button">Send</button>
+    </div>
+</div>
+
+<script>
+function scrollToBottom() {
+    const container = document.getElementById('chat-messages');
+    container.scrollTop = container.scrollHeight;
+}
+
+function sendMessage(receiverId) {
+    const input = document.getElementById('message-input');
+    const content = input.value.trim();
+    
+    if (!content) return;
+    
+    fetch('/send_message/' + receiverId, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content: content })
+    })
+    .then(function(response) {
+        return response.json();
+    })
+    .then(function(data) {
+        if (data.success) {
+            input.value = '';
+            
+            const messagesContainer = document.getElementById('chat-messages');
+            const newMessage = document.createElement('div');
+            newMessage.className = 'message message-sent';
+            newMessage.innerHTML = '<div class="message-content">' + data.message.content + '</div><span class="message-time">' + data.message.created_at + '</span>';
+            messagesContainer.appendChild(newMessage);
+            scrollToBottom();
+        }
+    });
+}
+
+// Scroll to bottom on load
+scrollToBottom();
+
+// Send message on Enter key
+document.getElementById('message-input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        sendMessage({{ other_user.id }});
+    }
+});
+
+// Auto-focus input
+document.getElementById('message-input').focus();
+</script>
+{% endblock %}
